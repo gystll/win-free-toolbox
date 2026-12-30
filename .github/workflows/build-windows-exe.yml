@@ -66,10 +66,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          Copy-Item "dist\Windows免费百宝箱(防坑版).exe" "dist\WinFreeToolbox_Portable.exe" -Force
+          Copy-Item "dist\Windows免费百宝箱(防坑版)_安装包.exe" "dist\WinFreeToolbox_Setup.exe" -Force
           $tag = "v1.0.0"
           $exists = gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag "dist\Windows免费百宝箱(防坑版).exe" "dist\Windows免费百宝箱(防坑版)_安装包.exe" --clobber
+            gh release upload $tag "dist\WinFreeToolbox_Portable.exe" "dist\WinFreeToolbox_Setup.exe" --clobber
           } else {
-            gh release create $tag "dist\Windows免费百宝箱(防坑版).exe" "dist\Windows免费百宝箱(防坑版)_安装包.exe" --title "Windows 免费百宝箱（防坑版） v1.0.0" --notes "纯本地离线免费工具箱：包含免安装单文件绿色版 (.exe) 与标准 Windows 安装包 (_安装包.exe)。"
+            gh release create $tag "dist\WinFreeToolbox_Portable.exe" "dist\WinFreeToolbox_Setup.exe" --title "Windows 免费百宝箱（防坑版） v1.0.0" --notes "纯本地离线免费工具箱：WinFreeToolbox_Portable.exe 为免安装绿色单文件版；WinFreeToolbox_Setup.exe 为标准 Windows 安装向导（安装后桌面快捷方式为「Windows 免费百宝箱（防坑版）」）。"
           }
