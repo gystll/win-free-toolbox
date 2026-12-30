@@ -1,0 +1,75 @@
+name: Build Windows EXE & Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build single-file EXE with PyInstaller
+        run: |
+          python -m PyInstaller `
+            --noconfirm `
+            --clean `
+            --onefile `
+            --noconsole `
+            --name "Windows免费百宝箱(防坑版)" `
+            --icon "assets\app.ico" `
+            --add-data "assets;assets" `
+            --collect-all customtkinter `
+            --collect-submodules py7zr `
+            --hidden-import PIL._tkinter_imagetk `
+            main.py
+
+      - name: Build Windows Installer (Inno Setup)
+        run: |
+          if (Get-Command iscc -ErrorAction SilentlyContinue) {
+            iscc installer.iss
+          } elseif (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") {
+            & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+          } else {
+            choco install innosetup -y
+            & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+          }
+
+      - name: Upload Windows EXE and Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Windows免费百宝箱(防坑版)-Windows成品
+          path: |
+            dist/Windows免费百宝箱(防坑版).exe
+            dist/Windows免费百宝箱(防坑版)_安装包.exe
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v1.0.0"
+          $exists = gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag "dist\Windows免费百宝箱(防坑版).exe" "dist\Windows免费百宝箱(防坑版)_安装包.exe" --clobber
+          } else {
+            gh release create $tag "dist\Windows免费百宝箱(防坑版).exe" "dist\Windows免费百宝箱(防坑版)_安装包.exe" --title "Windows 免费百宝箱（防坑版） v1.0.0" --notes "纯本地离线免费工具箱：包含免安装单文件绿色版 (.exe) 与标准 Windows 安装包 (_安装包.exe)。"
+          }
